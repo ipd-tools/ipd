@@ -2,6 +2,8 @@
 
 * Fixed `ppi_plusplus_mean()` with `lhat = NULL`. The sample weights were passed to the wrong arguments of `ppi_plusplus_mean_est()`, so the function stopped when the labeled and unlabeled samples had different sizes, and estimated the tuning parameter with misplaced weights otherwise.
 
+* `ipd()` now works with `model = "mean"` and `model = "quantile"` for the `ppi`, `ppi_plusplus`, and `pspa` methods. Before, every such call failed because the helpers were passed design matrices they do not take.
+
 # ipd 0.4.0
 
 ## Summary:

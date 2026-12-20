@@ -266,3 +266,77 @@ setClass("ipd",
         f_u = f_u
     )
 }
+
+#--- FIT MEAN OR QUANTILE ------------------------------------------------------
+
+#' Fit Models Without Features
+#'
+#' Calls the mean and quantile helpers, which take no design matrix, and
+#' returns their results in the form used by the \code{ipd} wrapper.
+#'
+#' @param helper The method-specific helper function.
+#'
+#' @param method,model Character strings naming the method and the model.
+#'
+#' @param mats A list as returned by \code{.build_design}.
+#'
+#' @param alpha,alternative See \code{\link{ipd}}.
+#'
+#' @param ... Additional arguments passed to the helper function.
+#'
+#' @return A list with elements \code{est} and \code{se}, and \code{ci} if the
+#' interval is not based on the standard error.
+#'
+#' @keywords internal
+#'
+#' @noRd
+
+.fit_marginal <- function(
+    helper,
+    method,
+    model,
+    mats,
+    alpha,
+    alternative,
+    ...) {
+
+    if (length(setdiff(colnames(mats$X_l), "(Intercept)"))) {
+
+        stop(sprintf(
+
+            "model = '%s' takes no features; use a formula like Y - f ~ 1",
+
+            model))
+    }
+
+    #- The PSPA Helpers Return an Estimate and Standard Error
+
+    if (method == "pspa") {
+
+        return(helper(mats$Y_l, mats$f_l, mats$f_u, ...))
+    }
+
+    #- The PPI Helpers Return Only a Confidence Interval
+
+    if (model == "mean") {
+
+        ci <- as.numeric(helper(mats$Y_l, mats$f_l, mats$f_u, alpha = 0.05, ...))
+
+        return(list(est = mean(ci), se = diff(ci) / (2 * qnorm(0.975))))
+    }
+
+    if (!alternative %in% c("two-sided", "2-sided", "2s")) {
+
+        stop(sprintf(
+
+            "%s_quantile supports only two-sided confidence intervals",
+
+            method))
+    }
+
+    est <- ppi_plusplus_quantile_est(mats$Y_l, mats$f_l, mats$f_u, ...)
+
+    ci <- helper(mats$Y_l, mats$f_l, mats$f_u, alpha = alpha, ...)
+
+    list(est = est, se = NA_real_, ci = matrix(ci, nrow = 1))
+}

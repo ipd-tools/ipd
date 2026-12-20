@@ -151,6 +151,12 @@
 #'    \item{"poisson"}{Poisson regression coefficients for a count outcome}
 #' }
 #'
+#' The \code{"mean"} and \code{"quantile"} models take no features, so the
+#' formula must be of the form \code{Y - f ~ 1}. For \code{"quantile"}, the
+#' \code{"ppi"} and \code{"ppi_plusplus"} methods invert a test to obtain the
+#' confidence interval. They do not give a standard error, which is returned as
+#' \code{NA}.
+#'
 #' The \code{ipd} wrapper function will concatenate the \code{method} and
 #' \code{model} arguments to identify the required helper function, following
 #' the naming convention "method_model".
@@ -320,17 +326,35 @@ ipd <- function(
 
     helper <- get(paste(method, model, sep = "_"))
 
-    fit <- helper(mats$X_l, mats$Y_l, mats$f_l, mats$X_u, mats$f_u, ...)
+    if (model %in% c("mean", "quantile")) {
+
+        fit <- .fit_marginal(helper, method, model, mats, alpha, alternative,
+
+            ...)
+
+    } else {
+
+        fit <- helper(mats$X_l, mats$Y_l, mats$f_l, mats$X_u, mats$f_u, ...)
+    }
 
     #- Results
 
     est <- as.numeric(fit$est)
     se  <- as.numeric(fit$se)
-    nm  <- colnames(mats$X_u)
+    nm  <- if (model %in% c("mean", "quantile")) "(Intercept)" else
+
+        colnames(mats$X_u)
 
     names(est) <- names(se) <- nm
 
-    ci_mat <- zconfint_generic(est, se, alpha, alternative)
+    ci_mat <- if (is.null(fit[["ci"]])) {
+
+        zconfint_generic(est, se, alpha, alternative)
+
+    } else {
+
+        fit[["ci"]]
+    }
 
     rownames(ci_mat) <- nm
     colnames(ci_mat) <- c("lower", "upper")
