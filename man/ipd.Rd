@@ -195,6 +195,12 @@ model or parameter to be estimated:
 \item{"poisson"}{Poisson regression coefficients for a count outcome}
 }
 
+The \code{"mean"} and \code{"quantile"} models take no features, so the
+formula must be of the form \code{Y - f ~ 1}. For \code{"quantile"}, the
+\code{"ppi"} and \code{"ppi_plusplus"} methods invert a test to obtain the
+confidence interval. They do not give a standard error, which is returned as
+\code{NA}.
+
 The \code{ipd} wrapper function will concatenate the \code{method} and
 \code{model} arguments to identify the required helper function, following
 the naming convention "method_model".
