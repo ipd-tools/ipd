@@ -185,7 +185,9 @@ ppi_plusplus_mean <- function(
 
     if (is.null(lhat)) {
 
-        est <- ppi_plusplus_mean_est(Y_l, f_l, f_u, 1, w_l, w_u)
+        est <- ppi_plusplus_mean_est(Y_l, f_l, f_u, lhat = 1,
+
+            w_l = w_l, w_u = w_u)
 
         grads <- w_l * (Y_l - est)
 
